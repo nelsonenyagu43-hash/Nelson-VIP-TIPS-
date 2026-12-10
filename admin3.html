@@ -385,8 +385,8 @@
     </div>
     <label class="date-box" title="Select Date">
       <span>📅</span>
-      <span id="dateLabel">2026 - Nov 24</span>
-      <input id="dateInput" type="date" value="2026-11-24" />
+      <span id="dateLabel">Loading...</span>
+      <input id="dateInput" type="date" />
     </label>
   </header>
 
@@ -424,7 +424,7 @@
           </div>
           <div class="field">
             <label for="matchDateInput">Date</label>
-            <input id="matchDateInput" type="date" value="2026-11-24" required />
+            <input id="matchDateInput" type="date" required />
           </div>
           <div class="field">
             <label for="leagueInput">League / Competition</label>
@@ -464,7 +464,7 @@
 
     <section class="panel">
       <div class="panel-title">
-        <span>Live Selections (<span id="listDateText">2026 - Nov 24</span>)</span>
+        <span>Live Selections (<span id="listDateText">...</span>)</span>
         <button type="button" class="btn btn-secondary btn-sm" onclick="refreshMatches()">Refresh</button>
       </div>
       <div class="filter-bar" id="filterBar">
@@ -482,7 +482,13 @@
   <script>
     const SUPABASE_BASE_URL = "https://gejcimbqytsyhzyoiobz.supabase.co/rest/v1";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_xPplWldmHxn11fmRt8lDpw_Cp0U7Kag";
-    const SUPABASE_TABLE = "Bet%20vip"; // Change to "tips" if your table is named tips
+    const SUPABASE_TABLE = "Bet%20vip";
+
+    function getTodayISO() {
+      const now = new Date();
+      const offsetMs = now.getTimezoneOffset() * 60000;
+      return new Date(now.getTime() - offsetMs).toISOString().split("T")[0];
+    }
 
     let matches = [];
     let activeFilter = "All";
@@ -508,6 +514,10 @@
     const filterBar = document.getElementById("filterBar");
     const toast = document.getElementById("toast");
 
+    const todayISO = getTodayISO();
+    dateInput.value = todayISO;
+    matchDateInput.value = todayISO;
+
     function showToast(msg) {
       toast.textContent = msg;
       toast.classList.add("show");
@@ -518,7 +528,7 @@
     function formatDisplayDate(isoStr) {
       const [y, m, d] = isoStr.split("-").map(Number);
       const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-      const monthName = months[(m || 1) - 1] || "Nov";
+      const monthName = months[(m || 1) - 1] || "Jan";
       const dayStr = String(d || 1).padStart(2, "0");
       return `${y} - ${monthName} ${dayStr}`;
     }
@@ -552,7 +562,9 @@
     }
 
     async function refreshMatches() {
-      const activeDate = dateInput.value || "2026-11-24";
+      const activeDate = dateInput.value || getTodayISO();
+      dateLabel.textContent = formatDisplayDate(activeDate);
+      listDateText.textContent = formatDisplayDate(activeDate);
       try {
         matches = await sbFetch(`?date=eq.${encodeURIComponent(activeDate)}&order=time.asc`);
         render();
@@ -564,7 +576,7 @@
     function resetForm() {
       matchIdInput.value = "";
       sectionInput.value = "Daily Free Tips";
-      matchDateInput.value = dateInput.value || "2026-11-24";
+      matchDateInput.value = dateInput.value || getTodayISO();
       leagueInput.value = "";
       timeInput.value = "19:30";
       matchInput.value = "";
@@ -621,7 +633,7 @@
     }
 
     function render() {
-      const activeDate = dateInput.value || "2026-11-24";
+      const activeDate = dateInput.value || getTodayISO();
       const formattedDate = formatDisplayDate(activeDate);
       dateLabel.textContent = formattedDate;
       listDateText.textContent = formattedDate;
